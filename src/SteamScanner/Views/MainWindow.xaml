@@ -1,0 +1,192 @@
+<Window x:Class="SteamScanner.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:SteamScanner.Views"
+        xmlns:vm="clr-namespace:SteamScanner.ViewModels"
+        mc:Ignorable="d"
+        Title="Steam Backup Scanner" Height="620" Width="980" MinHeight="420" MinWidth="720"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource AppForegroundBrush}">
+
+    <Window.Resources>
+        <local:FitsToBrushConverter x:Key="FitsToBrushConverter" />
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <!-- Every TextBox/ComboBox/DataGrid below inherits these so the theme toggle reaches them too -->
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource ControlForegroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource ControlForegroundBrush}" />
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource ControlForegroundBrush}" />
+        </Style>
+        <Style TargetType="DataGrid">
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource ControlForegroundBrush}" />
+            <Setter Property="RowBackground" Value="{DynamicResource ControlBackgroundBrush}" />
+            <Setter Property="AlternatingRowBackground" Value="{DynamicResource AltRowBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+            <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource GridLineBrush}" />
+            <Setter Property="VerticalGridLinesBrush" Value="{DynamicResource GridLineBrush}" />
+        </Style>
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="{DynamicResource HeaderBackgroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource ControlForegroundBrush}" />
+            <Setter Property="Padding" Value="6,4" />
+        </Style>
+        <Style TargetType="DataGridCell">
+            <Setter Property="Foreground" Value="{DynamicResource ControlForegroundBrush}" />
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource HeaderBackgroundBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="ThemeToggleButtonStyle" TargetType="Button">
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="MinWidth" Value="60" />
+        </Style>
+    </Window.Resources>
+
+    <d:Window.DataContext>
+        <vm:MainViewModel />
+    </d:Window.DataContext>
+
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Account / API key / scan controls -->
+        <Border Grid.Row="0" Padding="10" Margin="0,0,0,8" BorderThickness="1"
+                BorderBrush="{DynamicResource PanelBorderBrush}" CornerRadius="4">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="180" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0" Text="Cuenta:" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <ComboBox Grid.Column="1" ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}"
+                          VerticalAlignment="Center" Margin="0,0,12,0" />
+
+                <TextBlock Grid.Column="2" Text="API Key (opcional):" VerticalAlignment="Center" Margin="0,0,6,0"
+                           ToolTip="Para escanear tu biblioteca completa en línea. Obtén una en steamcommunity.com/dev/apikey. Sin ella sólo se muestra lo instalado." />
+                <TextBox Grid.Column="3" Text="{Binding ApiKey, UpdateSourceTrigger=PropertyChanged}"
+                         VerticalAlignment="Center" Margin="0,0,12,0" />
+
+                <Button Grid.Column="4" Content="Escanear" Command="{Binding ScanCommand}" Padding="16,4" Margin="0,0,6,0" />
+                <Button Grid.Column="5" Content="Cancelar" Command="{Binding CancelCommand}" Padding="16,4" Margin="0,0,6,0"
+                        Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}" />
+
+                <Button Grid.Column="6" Content="{Binding ThemeToggleIcon}" ToolTip="{Binding ThemeToggleTooltip}"
+                        Command="{Binding ToggleThemeCommand}" Style="{StaticResource ThemeToggleButtonStyle}" />
+            </Grid>
+        </Border>
+
+        <!-- Status -->
+        <Grid Grid.Row="1" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="220" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="{Binding StatusMessage}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <ProgressBar Grid.Column="1" IsIndeterminate="True" Height="4" VerticalAlignment="Center"
+                         Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}" />
+        </Grid>
+
+        <!-- Game list -->
+        <Grid Grid.Row="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox Grid.Column="0" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"
+                         Margin="0,0,8,0" VerticalContentAlignment="Center">
+                    <TextBox.Style>
+                        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                            <Setter Property="Tag" Value="Filtrar por nombre..." />
+                        </Style>
+                    </TextBox.Style>
+                </TextBox>
+                <Button Grid.Column="1" Content="Todos" Command="{Binding SelectAllCommand}" Padding="10,4" Margin="0,0,4,0" />
+                <Button Grid.Column="2" Content="Ninguno" Command="{Binding SelectNoneCommand}" Padding="10,4" Margin="0,0,4,0" />
+                <Button Grid.Column="3" Content="Sólo instalados" Command="{Binding SelectInstalledOnlyCommand}" Padding="10,4" />
+            </Grid>
+
+            <DataGrid Grid.Row="1" ItemsSource="{Binding GamesView}" AutoGenerateColumns="False"
+                      CanUserAddRows="False" CanUserDeleteRows="False" IsReadOnly="False"
+                      GridLinesVisibility="Horizontal"
+                      SelectionMode="Single" SelectionUnit="FullRow">
+                <DataGrid.Columns>
+                    <DataGridCheckBoxColumn Header="" Binding="{Binding IsSelected, Mode=TwoWay}" Width="32" />
+                    <DataGridTextColumn Header="Juego" Binding="{Binding Name}" Width="2*" IsReadOnly="True" />
+                    <DataGridTextColumn Header="AppID" Binding="{Binding AppId}" Width="70" IsReadOnly="True" />
+                    <DataGridTextColumn Header="Tamaño" Binding="{Binding SizeDisplay}" Width="90" IsReadOnly="True" />
+                    <DataGridTextColumn Header="Saves" Binding="{Binding SavesDisplay}" Width="80" IsReadOnly="True" />
+                    <DataGridTextColumn Header="Origen" Binding="{Binding SourceDisplay}" Width="140" IsReadOnly="True" />
+                    <DataGridTextColumn Header="Estado" Binding="{Binding StatusDisplay}" Width="180" IsReadOnly="True" />
+                    <DataGridTextColumn Header="Biblioteca" Binding="{Binding LibraryDisplay}" Width="*" IsReadOnly="True" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+
+        <!-- Totals / target / export -->
+        <Border Grid.Row="3" Padding="10" Margin="0,8,0,0" BorderThickness="1"
+                BorderBrush="{DynamicResource PanelBorderBrush}" CornerRadius="4">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="5" Text="{Binding SelectionSummary}"
+                           FontWeight="SemiBold" Margin="0,0,0,8" />
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Destino:" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding TargetPath, UpdateSourceTrigger=PropertyChanged}"
+                         VerticalAlignment="Center" Margin="0,0,6,0" />
+                <Button Grid.Row="1" Grid.Column="2" Content="..." Command="{Binding BrowseTargetCommand}"
+                        Padding="10,4" Margin="0,0,16,0" />
+                <Button Grid.Row="1" Grid.Column="3" Content="Exportar CSV" Command="{Binding ExportCsvCommand}"
+                        Padding="10,4" Margin="0,0,6,0" />
+                <Button Grid.Row="1" Grid.Column="4" Content="Exportar JSON" Command="{Binding ExportJsonCommand}"
+                        Padding="10,4" />
+
+                <TextBlock Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="5" Text="{Binding FreeSpaceSummary}"
+                           HorizontalAlignment="Right" FontWeight="SemiBold" Margin="0,8,0,0"
+                           Foreground="{Binding FitsTarget, Converter={StaticResource FitsToBrushConverter}}" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
