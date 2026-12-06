@@ -1,0 +1,11 @@
+## .NET / Visual Studio build artifacts
+[Bb]in/
+[Oo]bj/
+*.user
+
+## Visual Studio IDE state
+.vs/
+
+## Rider / VS Code (harmless to ignore even if unused)
+.idea/
+.vscode/
